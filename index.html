@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Build Talents - Master Challenge Module 1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bt-orange: #FF9800; --bt-teal: #009688;
+            --bt-indigo: #5C6BC0; --bt-navy: #1a237e;
+        }
+        body { font-family: 'Inter', sans-serif; background-color: #020617; color: white; overflow-x: hidden; }
+        .oswald { font-family: 'Oswald', sans-serif; }
+        
+        .game-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 2.5rem;
+            box-shadow: 0 40px 100px -20px rgba(0,0,0,0.8);
+        }
+        .option-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 1.5rem;
+            border-radius: 1.25rem;
+            text-align: left;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+        .option-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--bt-teal); transform: scale(1.02); }
+        .option-correct { border-color: var(--bt-teal) !important; background: rgba(0, 150, 136, 0.2) !important; }
+        .option-wrong { border-color: #ef4444 !important; background: rgba(239, 68, 68, 0.2) !important; }
+
+        .progress-container { width: 100%; height: 4px; background: rgba(255,255,255,0.05); position: fixed; top: 0; left: 0; z-index: 100; }
+        #progress-bar { height: 100%; background: linear-gradient(to right, var(--bt-teal), var(--bt-orange)); width: 0%; transition: width 0.5s; }
+
+        #feedback-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(2, 6, 23, 0.98);
+            display: none; z-index: 1000;
+            align-items: center; justify-content: center; padding: 2rem;
+        }
+
+        #loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #020617; z-index: 10000; display: flex;
+            flex-direction: column; align-items: center; justify-content: center;
+        }
+        .spinner { width: 60px; height: 60px; border: 4px solid rgba(0, 150, 136, 0.2); border-top-color: var(--bt-teal); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .badge { display: inline-block; padding: 2px 12px; border-radius: 50px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <div class="progress-container"><div id="progress-bar"></div></div>
+
+    <div id="loader">
+        <div class="spinner"></div>
+        <p class="mt-6 oswald text-gray-500 uppercase tracking-[0.5em] text-[10px] font-bold">Build Talents Executive Gaming</p>
+    </div>
+
+    <!-- UI Overlay Header -->
+    <header class="p-8 no-print sticky top-0 z-50 flex justify-between items-center">
+        <div class="flex items-center gap-4">
+            <div class="bg-white text-[#1a237e] w-12 h-12 flex items-center justify-center rounded-xl font-bold text-2xl shadow-xl">BT</div>
+            <div>
+                <h1 class="oswald text-xl font-bold uppercase tracking-widest leading-none">Strategy Challenge</h1>
+                <p class="text-[9px] uppercase tracking-widest text-[#009688] font-bold mt-1">Trạng thái: <span id="user-rank">Học viên tiềm năng</span></p>
+            </div>
+        </div>
+        <div class="oswald text-xs font-bold text-gray-500 tracking-widest" id="question-counter">01 / 15</div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center p-6 lg:p-12">
+        <div id="game-stage" class="max-w-5xl w-full">
+            <!-- Game dynamic content -->
+        </div>
+    </main>
+
+    <!-- Feedback Modal -->
+    <div id="feedback-modal">
+        <div class="max-w-2xl w-full game-card p-12 text-center border-2 border-white/5">
+            <div id="f-icon" class="text-8xl mb-8"></div>
+            <h2 id="f-title" class="oswald text-4xl font-bold mb-6 uppercase tracking-tighter"></h2>
+            <div id="f-msg" class="text-gray-300 text-xl font-light leading-relaxed mb-10 text-left p-6 bg-white/5 rounded-2xl border border-white/5"></div>
+            <button onclick="nextMission()" id="next-btn" class="oswald bg-[#009688] text-white px-12 py-5 rounded-full font-bold uppercase tracking-widest hover:scale-105 transition-all shadow-xl shadow-teal-900/40">Tiến tới thử thách kế tiếp</button>
+        </div>
+    </div>
+
+    <footer class="p-8 text-center text-[10px] text-gray-600 uppercase tracking-[0.3em] font-bold">
+        Học Liệu cho đào tạo cao cấp. Bản quyền thuộc Rosie Đào Hạnh Giang CEO Build Talents
+    </footer>
+
+    <script>
+        const database = [
+            // --- GLOSS ---
+            {
+                tag: 'Framework GLOSS',
+                title: 'Nghệ thuật Mở đầu "Thăng hoa"',
+                mission: 'Học viên của bạn là những quản lý cấp trung bận rộn. Bạn chuẩn bị dạy bài "Kỹ năng Chăm sóc khách hàng". Cách mở đầu (Hook) nào đúng chuẩn GLOSS?',
+                options: [
+                    { text: 'A. "Chào các bạn, tôi là giảng viên. Hôm nay tôi sẽ trình bày về 5 nguyên tắc chăm sóc khách hàng mới."', correct: false, insight: '<strong>Sai lầm:</strong> Đây là lỗi "Mở đầu hành chính". Học viên sẽ cảm thấy bài học không có sự cấp thiết và bắt đầu kiểm tra điện thoại.' },
+                    { text: 'B. "Tháng vừa qua, 40% khách hàng rời bỏ chúng ta chỉ vì một câu nói thiếu kiềm chế của nhân viên. Hôm nay, chúng ta sẽ học cách \'thuần hóa\' những khách hàng khó tính nhất để bảo vệ doanh thu của bạn."', correct: true, insight: '<strong>Đúng:</strong> Đây là sự kết hợp hoàn hảo của **G (Attention)** qua con số gây sốc và **O (Outcome)** đánh thẳng vào lợi ích (WIIFM) của học viên.' },
+                    { text: 'C. "Chăm sóc khách hàng là một nghệ thuật và người nhân viên là một nghệ sĩ..."', correct: false, insight: '<strong>Sai lầm:</strong> Quá sáo rỗng! Những người bận rộn cần giải pháp thực tế, không cần những định nghĩa triết lý không mang lại kết quả.' }
+                ]
+            },
+            {
+                tag: 'GLOSS - L (Link)',
+                title: 'Chiếc cầu nối logic',
+                mission: 'Bạn vừa thu hút sự chú ý cực mạnh bằng một con số rủi ro triệu đô (bước G). Bây giờ bạn cần thực hiện bước Link (L). Mục đích chính của bước này là gì?',
+                options: [
+                    { text: 'A. Để học viên biết bạn đã đạt được những thành tựu gì trong quá khứ.', correct: false, insight: '<strong>Sai:</strong> Đây là lúc để tập trung vào nhu cầu của học viên, không phải để quảng bá bản thân rườm rà.' },
+                    { text: 'B. Xây dựng sự liên quan giữa sự tò mò/nỗi đau vừa nêu ở bước G với nội dung bài giảng sắp tới.', correct: true, insight: '<strong>Đúng:</strong> Bước **Link (L)** dùng để giải thích tại sao học viên nên tiếp tục ngồi lại để nghe giải pháp cho vấn đề bạn vừa nêu.' },
+                    { text: 'C. Để học viên nghỉ giải lao 2 phút chuẩn bị vào bài mới.', correct: false, insight: '<strong>Sai:</strong> Bước này nằm trong 5 phút đầu tiên, là lúc nhịp độ đang lên cao, tuyệt đối không được làm đứt gãy mạch tư duy.' }
+                ]
+            },
+            {
+                tag: 'GLOSS - O (Outcomes)',
+                title: 'Lời hứa giá trị (WIIFM)',
+                mission: 'Khi viết mục tiêu Outcomes (O), sai lầm phổ biến nhất của giảng viên nội bộ là gì?',
+                options: [
+                    { text: 'A. Dùng các động từ hành động như: Thiết kế, Giải quyết, Vận hành.', correct: false, insight: '<strong>Sai:</strong> Đây là cách dùng đúng. Mục tiêu phải đo lường được bằng hành động.' },
+                    { text: 'B. Viết mục tiêu dựa trên những gì giảng viên sẽ "nói" thay vì những gì học viên sẽ "làm được".', correct: true, insight: '<strong>Đúng:</strong> Đây là sai lầm phổ biến. Outcomes đúng phải tập trung vào kết quả thực thi của người học sau khi kết thúc buổi đào tạo.' },
+                    { text: 'C. Viết mục tiêu quá ngắn gọn.', correct: false, insight: '<strong>Sai:</strong> Ngắn gọn nhưng súc tích và đúng trọng tâm năng lực là điều cần thiết.' }
+                ]
+            },
+
+            // --- 4MAT ---
+            {
+                tag: 'Mô hình 4MAT',
+                title: 'Tâm lý học 4 nhóm người học',
+                mission: 'Trong lớp có một nhóm học viên luôn hỏi "Số liệu này ở đâu?", "Công thức này dựa trên nghiên cứu nào?". Đây là phong cách học của nhóm nào?',
+                options: [
+                    { text: 'A. Q1: WHY - Người học sáng tạo.', correct: false, insight: '<strong>Sai:</strong> Nhóm Q1 ưu tiên cảm xúc và ý nghĩa "Tại sao", họ không quá khắt khe về số liệu kỹ thuật.' },
+                    { text: 'B. Q2: WHAT - Người học phân tích.', correct: true, insight: '<strong>Đúng:</strong> Nhóm **Q2 (Analytic Learners)** yêu thích logic, dữ liệu chuẩn xác và ý kiến chuyên gia. Thiếu dữ liệu sẽ khiến họ mất lòng tin vào bài giảng.' },
+                    { text: 'C. Q4: IF - Người học năng động.', correct: false, insight: '<strong>Sai:</strong> Nhóm Q4 thích biến tấu và sáng tạo tương lai, họ không quá bận tâm đến việc đào sâu quá khứ.' }
+                ]
+            },
+            {
+                tag: '4MAT - Q3 (HOW)',
+                title: 'Chuyển hóa sang thực thi',
+                mission: 'Bạn đang dạy về "Quy trình bán hàng". Bạn đã giảng lý thuyết rất hay (Q2). Học viên bắt đầu buồn ngủ. Bạn nên làm gì để kích hoạt Góc phần tư thứ 3 (HOW)?',
+                options: [
+                    { text: 'A. Cho học viên đóng vai (Role-play) xử lý tình huống từ chối của khách hàng ngay lập tức.', correct: true, insight: '<strong>Đúng:</strong> Góc **Q3 (Solve/Practice)** yêu cầu học viên phải "nhúng tay" vào việc. Thực hành là cách duy nhất để chuyển tri thức thành năng lực.' },
+                    { text: 'B. Kể một câu chuyện thành công về một nhân viên bán hàng xuất sắc.', correct: false, insight: '<strong>Sai:</strong> Kể chuyện thuộc Q1 (WHY) để truyền cảm hứng, không giúp rèn luyện kỹ năng thực tế ở bước này.' },
+                    { text: 'C. Chiếu một video hướng dẫn bán hàng chuẩn.', correct: false, insight: '<strong>Sai:</strong> Video vẫn là hình thức quan sát thụ động, chưa phải là thực hành chủ động của nhóm HOW.' }
+                ]
+            },
+            {
+                tag: '4MAT - Q4 (WHAT IF)',
+                title: 'Đỉnh cao thích nghi',
+                mission: 'Tại sao góc Q4 (Adapt) lại cực kỳ quan trọng đối với các nhà lãnh đạo?',
+                options: [
+                    { text: 'A. Giúp họ ghi nhớ các khái niệm một cách máy móc.', correct: false, insight: '<strong>Sai:</strong> Đây là việc của Q2. Q4 chống lại sự máy móc.' },
+                    { text: 'B. Giúp họ biết cách ứng dụng kiến thức vào những bối cảnh mới, không có sẵn trong giáo trình.', correct: true, insight: '<strong>Đúng:</strong> Góc **Q4 (Adapt)** rèn luyện tư duy biến tấu, giải quyết các tình huống "Nếu như..." phát sinh trong thực tế quản trị.' },
+                    { text: 'C. Giúp họ giải lao trước khi kết thúc bài giảng.', correct: false, insight: '<strong>Sai:</strong> Q4 là hoạt động trí tuệ cao cấp nhất, đòi hỏi sự sáng tạo để mở rộng phạm vi áp dụng của kiến thức.' }
+                ]
+            },
+
+            // --- Sàng lọc ---
+            {
+                tag: 'Sàng lọc 80/20',
+                title: 'Nguyên lý "Phẫu thuật" nội dung',
+                mission: 'Bạn chuẩn bị dạy bài "Kỹ năng lập kế hoạch" trong 45 phút. Bạn có 10 slide lịch sử ngành quản trị và 10 slide công cụ lập kế hoạch thực tế. Bạn sẽ chọn thế nào?',
+                options: [
+                    { text: 'A. Dạy cả 20 slide thật nhanh để đảm bảo kiến thức đầy đủ.', correct: false, insight: '<strong>Sai lầm:</strong> Đây là lỗi "Tham kiến thức". Học viên sẽ bị ngợp và không nhớ được công cụ quan trọng nhất.' },
+                    { text: 'B. Bỏ qua 10 slide lịch sử (Nice to know), tập trung tối đa thời gian thực hành công cụ (Need to know).', correct: true, insight: '<strong>Đúng:</strong> Kỹ thuật sàng lọc giúp bạn giữ lại 20% kiến thức tạo ra 80% kết quả thực thi. "Less is More" là châm ngôn của Senior Designer.' },
+                    { text: 'C. Dạy phần lịch sử kỹ hơn vì nó tạo nền tảng tư duy.', correct: false, insight: '<strong>Sai lầm:</strong> Trong đào tạo doanh nghiệp, hiệu quả thực thi quan trọng hơn nền tảng lý thuyết xa rời thực tế.' }
+                ]
+            },
+            {
+                tag: 'Need to Know',
+                title: 'Xác định "Điểm chết" nội dung',
+                mission: 'Làm thế nào để biết một thông tin là "Need to know" (Sống còn) hay "Nice to know" (Bổ trợ)?',
+                options: [
+                    { text: 'A. Hỏi Sếp xem họ thích phần nào.', correct: false, insight: '<strong>Sai:</strong> Ý thích của Sếp không phản ánh nhu cầu năng lực thực tế của nhân viên.' },
+                    { text: 'B. Đặt câu hỏi: "Nếu không có thông tin này, học viên có gặp tai nạn hoặc mất doanh thu không?".', correct: true, insight: '<strong>Đúng:</strong> Đây là câu hỏi chất vấn nội dung sắc bén nhất. Nếu câu trả lời là "Không", đó chính là thông tin dư thừa cần cắt bỏ.' },
+                    { text: 'C. Xem xem Slide đó có đẹp không.', correct: false, insight: '<strong>Sai:</strong> Thẩm mỹ không thay thế được giá trị thực thi.' }
+                ]
+            },
+
+            // --- Sản phẩm & Kỹ năng ---
+            {
+                tag: 'Kỹ thuật FAB',
+                title: 'Đào tạo Sản phẩm đẳng cấp',
+                mission: 'Bạn dạy nhân viên về "Dòng xe hơi mới". Bạn nói: "Xe có hệ thống phanh tự động AI". Đây là yếu tố nào trong FAB?',
+                options: [
+                    { text: 'A. Benefit (Lợi ích).', correct: false, insight: '<strong>Sai:</strong> Đây chỉ là mô tả kỹ thuật (Feature). Lợi ích phải là: "Gia đình bạn sẽ luôn an toàn tuyệt đối khi di chuyển".' },
+                    { text: 'B. Feature (Tính năng).', correct: true, insight: '<strong>Đúng:</strong> Đây là **Feature**. Một bài giảng sản phẩm tồi chỉ nói về Feature. Bài giảng đỉnh cao phải chuyển hóa nó thành Benefit.' },
+                    { text: 'C. Advantage (Lợi thế).', correct: false, insight: '<strong>Sai:</strong> Lợi thế là so sánh nó dừng nhanh hơn đối thủ bao nhiêu mét.' }
+                ]
+            },
+            {
+                tag: 'Kỹ năng mềm',
+                title: 'Thay đổi Thái độ & Hành vi',
+                mission: 'Sự khác biệt cốt lõi khi thiết kế bài giảng Kỹ năng mềm so với Sản phẩm là gì?',
+                options: [
+                    { text: 'A. Kỹ năng mềm cần nhiều video minh họa hơn.', correct: false, insight: '<strong>Sai:</strong> Video chỉ là công cụ bổ trợ, không phải bản chất.' },
+                    { text: 'B. Kỹ năng mềm tập trung vào thay đổi thói quen thông qua vòng lặp Phản hồi (Feedback Loop).', correct: true, insight: '<strong>Đúng:</strong> Để học kỹ năng mềm, người học phải Làm - Sai - Nhận phản hồi - Làm lại cho đúng. Quy trình này quan trọng hơn việc trình bày slide đẹp.' },
+                    { text: 'C. Kỹ năng mềm không cần đo lường kết quả.', correct: false, insight: '<strong>Sai lầm:</strong> Mọi bài đào tạo đều phải được đo lường bằng sự thay đổi hiệu suất.' }
+                ]
+            },
+
+            // --- Công cụ & Đo lường ---
+            {
+                tag: 'Storyboard 6 Ô',
+                title: 'Thiết kế trực quan',
+                mission: 'Tại sao Rosie khuyên bạn nên dùng Storyboard 6 ô trước khi mở PowerPoint?',
+                options: [
+                    { text: 'A. Để tiết kiệm thời gian ngồi vẽ trên máy tính.', correct: false, insight: '<strong>Chưa đủ:</strong> Tiết kiệm thời gian chỉ là một phần nhỏ.' },
+                    { text: 'B. Để nhìn thấy toàn cảnh luồng tâm lý của học viên và đảm bảo sự logic của bài giảng.', correct: true, insight: '<strong>Đúng:</strong> Storyboard giúp bạn kiểm tra xem các bước GLOSS và 4MAT đã khớp với nhau chưa trước khi tốn công vào thiết kế chi tiết.' },
+                    { text: 'C. Để gửi cho Sếp duyệt nhanh hơn.', correct: false, insight: '<strong>Sai:</strong> Storyboard là công cụ của người Designer để tối ưu hóa trải nghiệm học tập.' }
+                ]
+            },
+            {
+                tag: 'Kirkpatrick Level 3',
+                title: 'Thước đo Hành vi',
+                mission: 'Học viên làm bài kiểm tra cuối giờ đạt 100% điểm. Bạn đang đo lường ở cấp độ nào của Kirkpatrick?',
+                options: [
+                    { text: 'A. Level 1: Reaction (Sự hài lòng).', correct: false, insight: '<strong>Sai:</strong> Level 1 là cảm xúc vui/buồn của họ về buổi học.' },
+                    { text: 'B. Level 2: Learning (Kiến thức).', correct: true, insight: '<strong>Đúng:</strong> Điểm số kiểm tra chỉ chứng minh họ đã "Biết" và "Nhớ", chưa chứng minh họ sẽ "Làm" được trong thực tế.' },
+                    { text: 'C. Level 3: Behavior (Hành vi).', correct: false, insight: '<strong>Sai:</strong> Level 3 đòi hỏi sự quan sát thực tế tại nơi làm việc sau 7-30 ngày.' }
+                ]
+            },
+            {
+                tag: 'Kirkpatrick Level 4',
+                title: 'Đỉnh cao ROI',
+                mission: 'Bài giảng của bạn được đánh giá là đẳng cấp nhất khi nào?',
+                options: [
+                    { text: 'A. Khi học viên vỗ tay không ngớt cuối buổi học.', correct: false, insight: '<strong>Sai:</strong> Đây chỉ là sự hài lòng bề nổi (Level 1).' },
+                    { text: 'B. Khi doanh nghiệp chứng minh được sự tăng trưởng doanh thu hoặc giảm chi phí nhờ bài học của bạn.', correct: true, insight: '<strong>Đúng:</strong> Đây là **Level 4 (Results/ROI)**. Đây là mục tiêu cuối cùng của mọi chiến lược đào tạo tại Build Talents.' },
+                    { text: 'C. Khi Slide của bạn đẹp nhất công ty.', correct: false, insight: '<strong>Sai:</strong> Đẹp là điều kiện cần, nhưng Kết quả mới là điều kiện đủ.' }
+                ]
+            },
+            {
+                tag: 'Cognitive Load',
+                title: 'Quản trị Tải trọng nhận thức',
+                mission: 'Tại sao quy tắc "1 Slide - 1 Ý tưởng" lại được coi là tiêu chuẩn thiết kế hiện đại?',
+                options: [
+                    { text: 'A. Để làm được nhiều Slide hơn, trông bài giảng dài hơn.', correct: false, insight: '<strong>Sai:</strong> Dài không đồng nghĩa với hiệu quả.' },
+                    { text: 'B. Để tránh gây "ngộp" cho não bộ, giúp học viên tiếp nhận thông tin trọn vẹn mà không bị mệt mỏi.', correct: true, insight: '<strong>Đúng:</strong> Não bộ có giới hạn về dung lượng xử lý tức thời. Việc chia nhỏ thông tin giúp tăng tỷ lệ ghi nhớ lên gấp 3 lần.' },
+                    { text: 'C. Để Slide trông sang trọng và đẳng cấp hơn.', correct: false, insight: '<strong>Chưa đủ:</strong> Thẩm mỹ là hệ quả của việc thiết kế dựa trên khoa học não bộ.' }
+                ]
+            },
+            {
+                tag: 'Action Plan',
+                title: 'Cam kết 7 ngày vàng',
+                mission: 'Sau khi kết thúc bài giảng Module 1, hoạt động nào quan trọng nhất để duy trì tác động bền vững?',
+                options: [
+                    { text: 'A. Tặng học viên 1 cuốn sách về thiết kế bài giảng.', correct: false, insight: '<strong>Sai:</strong> Đọc thêm sách không đảm bảo họ sẽ thay đổi hành động.' },
+                    { text: 'B. Yêu cầu học viên điền Action Plan với ít nhất 1 thay đổi cụ thể họ sẽ làm trong 7 ngày tới.', correct: true, insight: '<strong>Đúng:</strong> Cam kết hành động ngay khi cảm xúc đang cao là chìa khóa để kiến thức không bị rơi rụng theo thời gian.' },
+                    { text: 'C. Mời học viên đi ăn liên hoan cuối khóa.', correct: false, insight: '<strong>Sai:</strong> Đây là hoạt động gắn kết, không có giá trị chuyển hóa năng lực.' }
+                ]
+            }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+
+        function renderQuestion() {
+            const q = database[currentIdx];
+            const stage = document.getElementById('game-stage');
+            stage.style.opacity = '0';
+            stage.style.transform = 'translateY(20px)';
+
+            setTimeout(() => {
+                stage.innerHTML = `
+                    <div class="badge bg-[#009688] text-white">${q.tag}</div>
+                    <h2 class="oswald text-5xl font-black mb-8 leading-none uppercase tracking-tighter">${q.title}</h2>
+                    <div class="game-card p-10 mb-10 border-l-[12px] border-[#FF9800] bg-white/5">
+                        <p class="text-2xl font-light leading-relaxed text-gray-200">${q.mission}</p>
+                    </div>
+                    <div class="grid grid-cols-1 gap-4">
+                        ${q.options.map((opt, i) => `
+                            <div class="option-btn" onclick="evaluateAnswer(${i})">
+                                <p class="text-lg font-medium">${opt.text}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                stage.style.opacity = '1';
+                stage.style.transform = 'translateY(0)';
+                updateUI();
+            }, 400);
+        }
+
+        function evaluateAnswer(idx) {
+            const q = database[currentIdx];
+            const opt = q.options[idx];
+            const btns = document.querySelectorAll('.option-btn');
+            
+            btns.forEach((b, i) => {
+                b.style.pointerEvents = 'none';
+                if(i === idx) b.classList.add(opt.correct ? 'option-correct' : 'option-wrong');
+            });
+
+            if(opt.correct) score++;
+
+            setTimeout(() => {
+                showFeedback(opt);
+            }, 700);
+        }
+
+        function showFeedback(opt) {
+            const modal = document.getElementById('feedback-modal');
+            const icon = document.getElementById('f-icon');
+            const title = document.getElementById('f-title');
+            const msg = document.getElementById('f-msg');
+            
+            icon.innerText = opt.correct ? '💎' : '💡';
+            title.innerText = opt.correct ? 'Phân tích chuẩn xác' : 'Góc nhìn cần tối ưu';
+            title.style.color = opt.correct ? '#009688' : '#FF9800';
+            msg.innerHTML = opt.insight;
+
+            document.getElementById('next-btn').innerText = currentIdx === database.length - 1 ? 'Xem chứng chỉ Master' : 'Thử thách tiếp theo';
+            modal.style.display = 'flex';
+        }
+
+        function nextMission() {
+            document.getElementById('feedback-modal').style.display = 'none';
+            if(currentIdx < database.length - 1) {
+                currentIdx++;
+                renderQuestion();
+            } else {
+                showSummary();
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('progress-bar').style.width = ((currentIdx + 1) / database.length) * 100 + '%';
+            document.getElementById('question-counter').innerText = `${String(currentIdx + 1).padStart(2, '0')} / ${database.length}`;
+            
+            const rank = document.getElementById('user-rank');
+            if(score > 12) rank.innerText = 'Chiến lược gia cao cấp';
+            else if(score > 7) rank.innerText = 'Chuyên viên thiết kế';
+            else rank.innerText = 'Học viên tiềm năng';
+        }
+
+        function showSummary() {
+            const stage = document.getElementById('game-stage');
+            const pct = Math.round((score / database.length) * 100);
+            stage.innerHTML = `
+                <div class="text-center py-10">
+                    <div class="text-[150px] mb-8 leading-none">🏆</div>
+                    <h1 class="oswald text-7xl font-black uppercase mb-4 tracking-tighter">Mission Accomplished</h1>
+                    <p class="text-2xl text-gray-400 mb-12">Chúc mừng bạn đã hoàn thành thử thách Module 1: DESIGN.</p>
+                    <div class="grid grid-cols-3 gap-8 max-w-3xl mx-auto mb-16">
+                        <div class="game-card p-8 border-teal-500/30">
+                            <h4 class="oswald text-xs font-bold text-teal-400 uppercase mb-2">Độ chính xác</h4>
+                            <p class="text-4xl font-bold">${pct}%</p>
+                        </div>
+                        <div class="game-card p-8 border-orange-500/30">
+                            <h4 class="oswald text-xs font-bold text-orange-400 uppercase mb-2">Điểm số</h4>
+                            <p class="text-4xl font-bold">${score}/${database.length}</p>
+                        </div>
+                        <div class="game-card p-8 border-indigo-500/30">
+                            <h4 class="oswald text-xs font-bold text-indigo-400 uppercase mb-2">Cấp bậc cuối</h4>
+                            <p class="text-xl font-bold">${document.getElementById('user-rank').innerText}</p>
+                        </div>
+                    </div>
+                    <button onclick="location.reload()" class="oswald bg-white text-[#1a237e] px-16 py-6 rounded-full font-black uppercase tracking-widest hover:bg-teal-500 hover:text-white transition-all shadow-2xl">Luyện tập lại</button>
+                </div>
+            `;
+        }
+
+        window.onload = () => {
+            setTimeout(() => {
+                document.getElementById('loader').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('loader').remove();
+                    renderQuestion();
+                }, 600);
+            }, 1800);
+        };
+    </script>
+</body>
+</html>
